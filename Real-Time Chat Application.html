@@ -1,0 +1,853 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Chat Application</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #6c63ff;
+            --primary-dark: #4a44b5;
+            --secondary: #ff6584;
+            --dark: #1a1a2e;
+            --darker: #16213e;
+            --light: #f8f9fa;
+            --gray: #6c757d;
+            --success: #28a745;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --transition: all 0.3s ease;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--darker) 0%, var(--dark) 100%);
+            color: var(--light);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+        }
+
+        .logo i {
+            margin-right: 10px;
+            color: var(--secondary);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .chat-container {
+            display: flex;
+            flex: 1;
+            background: rgba(26, 26, 46, 0.7);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Sidebar Styles */
+        .sidebar {
+            width: 300px;
+            background: rgba(22, 33, 62, 0.9);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .sidebar-header h2 {
+            font-size: 1.4rem;
+            margin-bottom: 15px;
+            color: var(--primary);
+        }
+
+        .search-container {
+            position: relative;
+        }
+
+        .search-container input {
+            width: 100%;
+            padding: 12px 15px 12px 40px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 30px;
+            color: var(--light);
+            font-size: 0.9rem;
+        }
+
+        .search-container i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--gray);
+        }
+
+        .groups-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 0;
+        }
+
+        .group-item {
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+            transition: var(--transition);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .group-item:hover, .group-item.active {
+            background: rgba(108, 99, 255, 0.1);
+        }
+
+        .group-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .group-info {
+            flex: 1;
+        }
+
+        .group-info h3 {
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+        }
+
+        .group-info p {
+            font-size: 0.85rem;
+            color: var(--gray);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .group-status {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.8rem;
+        }
+
+        .online-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--success);
+        }
+
+        /* Main Chat Area */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .chat-header-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .chat-header-info h2 {
+            font-size: 1.4rem;
+        }
+
+        .chat-header-actions {
+            display: flex;
+            gap: 15px;
+        }
+
+        .action-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .action-btn:hover {
+            background: var(--primary);
+        }
+
+        .messages-container {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .message {
+            max-width: 70%;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 15px;
+            position: relative;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.sent {
+            align-self: flex-end;
+            background: var(--primary);
+            border-bottom-right-radius: 5px;
+        }
+
+        .message.received {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.05);
+            border-bottom-left-radius: 5px;
+        }
+
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .message-sender {
+            font-weight: 600;
+        }
+
+        .message-time {
+            color: var(--gray);
+            font-size: 0.8rem;
+        }
+
+        .message-content {
+            line-height: 1.5;
+        }
+
+        .message.file {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            max-width: 300px;
+        }
+
+        .message.file i {
+            font-size: 1.5rem;
+            color: var(--primary);
+        }
+
+        .file-info {
+            flex: 1;
+        }
+
+        .file-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .file-size {
+            font-size: 0.8rem;
+            color: var(--gray);
+        }
+
+        .file-download {
+            color: var(--primary);
+            text-decoration: none;
+            font-size: 0.9rem;
+            display: block;
+            margin-top: 5px;
+        }
+
+        .file-download:hover {
+            text-decoration: underline;
+        }
+
+        /* Input Area */
+        .input-area {
+            padding: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            gap: 15px;
+        }
+
+        .input-container {
+            flex: 1;
+            position: relative;
+        }
+
+        .message-input {
+            width: 100%;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 30px;
+            color: var(--light);
+            font-size: 1rem;
+            resize: none;
+            height: 60px;
+        }
+
+        .message-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .input-actions {
+            display: flex;
+            gap: 10px;
+            position: absolute;
+            right: 15px;
+            bottom: 15px;
+        }
+
+        .input-action {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .input-action:hover {
+            background: var(--primary);
+        }
+
+        .send-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+        }
+
+        .send-btn:hover {
+            background: var(--primary-dark);
+            transform: scale(1.05);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 80px;
+            }
+            
+            .group-info {
+                display: none;
+            }
+            
+            .sidebar-header h2 {
+                display: none;
+            }
+            
+            .search-container {
+                display: none;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .chat-container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                height: 80px;
+                flex-direction: row;
+                border-right: none;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            }
+            
+            .groups-list {
+                display: flex;
+                overflow-x: auto;
+                padding: 10px;
+            }
+            
+            .group-item {
+                min-width: 70px;
+                flex-direction: column;
+                border-bottom: none;
+                padding: 10px;
+            }
+            
+            .group-avatar {
+                width: 40px;
+                height: 40px;
+                font-size: 1rem;
+            }
+        }
+
+        /* Live indicator */
+        .live-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            background: var(--success);
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.4; }
+            100% { opacity: 1; }
+        }
+
+        /* Typing indicator */
+        .typing-indicator {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .typing-indicator.active {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--light);
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: 0s; }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-5px); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-comments"></i>
+                <span>Real-Time Chat</span>
+            </div>
+            <div class="user-info">
+                <div class="user-avatar">MVSK</div>
+                <div>
+                    <div>MASANAM VENKATA SAI KUMAR</div>
+                    <div class="group-status"><span class="live-indicator"></span>Online</div>
+                </div>
+            </div>
+        </header>
+        
+        <div class="chat-container">
+            <!-- Sidebar with groups -->
+            <div class="sidebar">
+                <div class="sidebar-header">
+                    <h2>Groups</h2>
+                    <div class="search-container">
+                        <i class="fas fa-search"></i>
+                        <input type="text" placeholder="Search groups...">
+                    </div>
+                </div>
+                
+                <div class="groups-list">
+                    <div class="group-item active">
+                        <div class="group-avatar">WD</div>
+                        <div class="group-info">
+                            <h3>Web Developers</h3>
+                            <p>Discussing the latest frontend frameworks</p>
+                            <div class="group-status"><span class="online-indicator"></span> 24 members</div>
+                        </div>
+                    </div>
+                    
+                    <div class="group-item">
+                        <div class="group-avatar">DS</div>
+                        <div class="group-info">
+                            <h3>Design Studio</h3>
+                            <p>Sharing UI/UX design inspiration</p>
+                            <div class="group-status"><span class="online-indicator"></span> 18 members</div>
+                        </div>
+                    </div>
+                    
+                    <div class="group-item">
+                        <div class="group-avatar">AI</div>
+                        <div class="group-info">
+                            <h3>AI Enthusiasts</h3>
+                            <p>Exploring machine learning applications</p>
+                            <div class="group-status"><span class="online-indicator"></span> 32 members</div>
+                        </div>
+                    </div>
+                    
+                    <div class="group-item">
+                        <div class="group-avatar">PM</div>
+                        <div class="group-info">
+                            <h3>Project Managers</h3>
+                            <p>Agile methodologies and tools</p>
+                            <div class="group-status"><span class="online-indicator"></span> 15 members</div>
+                        </div>
+                    </div>
+                    
+                    <div class="group-item">
+                        <div class="group-avatar">TS</div>
+                        <div class="group-info">
+                            <h3>Tech Startups</h3>
+                            <p>Funding, growth strategies, and more</p>
+                            <div class="group-status"><span class="online-indicator"></span> 42 members</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Main chat area -->
+            <div class="chat-area">
+                <div class="chat-header">
+                    <div class="chat-header-info">
+                        <div class="group-avatar">WD</div>
+                        <div>
+                            <h2>Web Developers</h2>
+                            <div class="group-status"><span class="online-indicator"></span> 24 members online</div>
+                        </div>
+                    </div>
+                    <div class="chat-header-actions">
+                        <div class="action-btn">
+                            <i class="fas fa-paperclip"></i>
+                        </div>
+                        <div class="action-btn">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="action-btn">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="messages-container" id="messagesContainer">
+                    <!-- Typing indicator -->
+                    <div class="typing-indicator" id="typingIndicator">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <span>Someone is typing...</span>
+                    </div>
+                    
+                    <!-- Messages will appear here -->
+                    <div class="message received">
+                        <div class="message-header">
+                            <div class="message-sender">UMA SAI</div>
+                            <div class="message-time">10:24 AM</div>
+                        </div>
+                        <div class="message-content">
+                            Has anyone tried the new React 18 features yet? The automatic batching is a game changer!
+                        </div>
+                    </div>
+                    
+                    <div class="message sent">
+                        <div class="message-header">
+                            <div class="message-sender">You</div>
+                            <div class="message-time">10:26 AM</div>
+                        </div>
+                        <div class="message-content">
+                            Yes! I just implemented it in my latest project. The concurrent rendering is also amazing for performance.
+                        </div>
+                    </div>
+                    
+                    <div class="message received">
+                        <div class="message-header">
+                            <div class="message-sender">DSP</div>
+                            <div class="message-time">10:28 AM</div>
+                        </div>
+                        <div class="message-content">
+                            I'm still using Vue 3. How does React 18 compare to Vue's reactivity system?
+                        </div>
+                    </div>
+                    
+                    <div class="message file received">
+                        <div class="message-header">
+                            <div class="message-sender">David Wilson</div>
+                            <div class="message-time">10:30 AM</div>
+                        </div>
+                        <div class="message-content">
+                            <i class="fas fa-file-pdf"></i>
+                            <div class="file-info">
+                                <div class="file-name">react-performance-guide.pdf</div>
+                                <div class="file-size">2.4 MB</div>
+                                <a href="#" class="file-download">Download</a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="message sent">
+                        <div class="message-header">
+                            <div class="message-sender">You</div>
+                            <div class="message-time">10:32 AM</div>
+                        </div>
+                        <div class="message-content">
+                            That's a great resource! Thanks for sharing, David.
+                        </div>
+                    </div>
+                    
+                    <div class="message received">
+                        <div class="message-header">
+                            <div class="message-sender">Emma Rodriguez</div>
+                            <div class="message-time">10:35 AM</div>
+                        </div>
+                        <div class="message-content">
+                            Anyone working on a real-time chat project? I could use some advice on implementing WebSockets.
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="input-area">
+                    <div class="input-container">
+                        <textarea class="message-input" id="messageInput" placeholder="Type a message..."></textarea>
+                        <div class="input-actions">
+                            <div class="input-action">
+                                <i class="fas fa-paperclip"></i>
+                            </div>
+                            <div class="input-action">
+                                <i class="fas fa-smile"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="send-btn" id="sendButton">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const messagesContainer = document.getElementById('messagesContainer');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        const typingIndicator = document.getElementById('typingIndicator');
+        
+        // Sample users for simulation
+        const users = [
+            "MVSK",
+            "Michael Chen",
+            "David Wilson",
+            "Emma Rodriguez",
+            "James Miller",
+            "Olivia Davis"
+        ];
+        
+        // Sample files for simulation
+        const files = [
+            { name: "project-design.fig", size: "1.8 MB", icon: "fas fa-file-image" },
+            { name: "api-documentation.pdf", size: "3.2 MB", icon: "fas fa-file-pdf" },
+            { name: "code-snippets.zip", size: "4.7 MB", icon: "fas fa-file-archive" },
+            { name: "presentation.pptx", size: "2.1 MB", icon: "fas fa-file-powerpoint" }
+        ];
+        
+        // Function to add a new message to the chat
+        function addMessage(content, sender, isFile = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message');
+            
+            if (sender === 'You') {
+                messageDiv.classList.add('sent');
+            } else {
+                messageDiv.classList.add('received');
+            }
+            
+            if (isFile) {
+                messageDiv.classList.add('file');
+            }
+            
+            const now = new Date();
+            const timeString = now.getHours() + ':' + (now.getMinutes() < 10 ? '0' : '') + now.getMinutes();
+            
+            if (isFile) {
+                const file = files[Math.floor(Math.random() * files.length)];
+                messageDiv.innerHTML = `
+                    <div class="message-header">
+                        <div class="message-sender">${sender}</div>
+                        <div class="message-time">${timeString}</div>
+                    </div>
+                    <div class="message-content">
+                        <i class="${file.icon}"></i>
+                        <div class="file-info">
+                            <div class="file-name">${file.name}</div>
+                            <div class="file-size">${file.size}</div>
+                            <a href="#" class="file-download">Download</a>
+                        </div>
+                    </div>
+                `;
+            } else {
+                messageDiv.innerHTML = `
+                    <div class="message-header">
+                        <div class="message-sender">${sender}</div>
+                        <div class="message-time">${timeString}</div>
+                    </div>
+                    <div class="message-content">
+                        ${content}
+                    </div>
+                `;
+            }
+            
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+        
+        // Function to simulate receiving a message
+        function receiveMessage() {
+            const messages = [
+                "I just deployed my React app to production!",
+                "Has anyone used Socket.io with Node.js before?",
+                "The new Tailwind features are really helpful",
+                "Check out this article on real-time web apps",
+                "I'm working on a chatbot project, any suggestions?",
+                "How do you handle authentication in real-time apps?",
+                "I've been exploring WebAssembly for performance"
+            ];
+            
+            const randomUser = users[Math.floor(Math.random() * users.length)];
+            const randomMessage = messages[Math.floor(Math.random() * messages.length)];
+            
+            // 20% chance to send a file instead of a message
+            const isFile = Math.random() > 0.8;
+            
+            addMessage(randomMessage, randomUser, isFile);
+        }
+        
+        // Function to simulate typing indicator
+        function simulateTyping() {
+            typingIndicator.classList.add('active');
+            
+            setTimeout(() => {
+                typingIndicator.classList.remove('active');
+                receiveMessage();
+            }, 2000 + Math.random() * 3000);
+        }
+        
+        // Send message when button is clicked
+        sendButton.addEventListener('click', function() {
+            const content = messageInput.value.trim();
+            if (content) {
+                addMessage(content, 'You');
+                messageInput.value = '';
+                
+                // Simulate response after a delay
+                setTimeout(simulateTyping, 1000 + Math.random() * 3000);
+            }
+        });
+        
+        // Send message when Enter is pressed (without Shift)
+        messageInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendButton.click();
+            }
+        });
+        
+        // Simulate real-time activity
+        setInterval(() => {
+            // 30% chance to receive a message
+            if (Math.random() > 0.7) {
+                simulateTyping();
+            }
+        }, 10000);
+        
+        // Add initial messages with delay to simulate real-time loading
+        setTimeout(() => {
+            addMessage("Welcome to the Web Developers group! This chat uses real-time messaging powered by Socket.io.", "System", false);
+        }, 1000);
+    </script>
+</body>
+</html>
